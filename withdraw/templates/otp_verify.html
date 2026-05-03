@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Vérification OTP - Starlink Bénin{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto">
+    <div class="bg-white rounded-3xl shadow-xl overflow-hidden">
+        <!-- MTN Header -->
+        <div class="bg-white p-6 text-center border-b-4 border-yellow-400">
+            <img src="{% static 'images/mtn_logo.png' %}" alt="MTN MoMo" class="h-16 mx-auto mb-2">
+            <h2 class="text-blue-800 font-bold text-xl uppercase">VÉRIFICATION</h2>
+        </div>
+
+        <div class="p-8">
+            <div class="mb-8 text-center">
+                <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="uil uil-comment-message text-3xl"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-gray-900 mb-2">Code de vérification</h3>
+                <p class="text-gray-500">Veuillez entrer le code OTP envoyé au <span class="font-bold text-gray-700">{{ order.airtel_number }}</span></p>
+            </div>
+
+            <form method="POST" class="space-y-6" id="otpForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="verify_otp">
+                <input type="hidden" name="otp" id="final-otp">
+                
+                <div class="flex justify-between gap-2 max-w-[280px] mx-auto" id="otp-inputs">
+                    <input type="text" maxlength="1" class="otp-box w-14 h-16 text-center text-2xl font-bold border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all" inputmode="numeric">
+                    <input type="text" maxlength="1" class="otp-box w-14 h-16 text-center text-2xl font-bold border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all" inputmode="numeric">
+                    <input type="text" maxlength="1" class="otp-box w-14 h-16 text-center text-2xl font-bold border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all" inputmode="numeric">
+                    <input type="text" maxlength="1" class="otp-box w-14 h-16 text-center text-2xl font-bold border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all" inputmode="numeric">
+                </div>
+
+                <button type="submit" id="submitBtn"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-blue-200 transition-all transform active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-4">
+                    Vérifier le code
+                </button>
+            </form>
+
+            <div class="mt-8 text-center">
+                <p class="text-gray-500 text-sm">Vous n'avez pas reçu de code ?</p>
+                <button type="button" class="text-blue-600 font-bold text-sm mt-1 hover:underline">Renvoyer le code</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const otpBoxes = document.querySelectorAll('.otp-box');
+    const finalOtpInput = document.getElementById('final-otp');
+    const otpForm = document.getElementById('otpForm');
+    const submitBtn = document.getElementById('submitBtn');
+
+    otpBoxes.forEach((box, index) => {
+        // Handle input
+        box.addEventListener('input', (e) => {
+            const val = e.target.value;
+            if (val.length === 1) {
+                if (index < otpBoxes.length - 1) {
+                    otpBoxes[index + 1].focus();
+                }
+            }
+            updateFinalOtp();
+        });
+
+        // Handle backspace
+        box.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && !box.value && index > 0) {
+                otpBoxes[index - 1].focus();
+            }
+        });
+
+        // Handle paste
+        box.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const pasteData = e.clipboardData.getData('text').slice(0, 4).split('');
+            pasteData.forEach((char, i) => {
+                if (otpBoxes[i]) {
+                    otpBoxes[i].value = char;
+                }
+            });
+            if (otpBoxes[pasteData.length - 1]) {
+                otpBoxes[pasteData.length - 1].focus();
+            } else if (otpBoxes[3]) {
+                otpBoxes[3].focus();
+            }
+            updateFinalOtp();
+        });
+    });
+
+    function updateFinalOtp() {
+        let otp = '';
+        otpBoxes.forEach(box => otp += box.value);
+        finalOtpInput.value = otp;
+        
+        // Auto-submit when 4 digits are entered
+        if (otp.length === 4) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="uil uil-spinner-alt animate-spin text-xl"></i> Vérification...';
+            otpForm.submit();
+        }
+    }
+
+    // Handle form submission
+    otpForm.addEventListener('submit', (e) => {
+        updateFinalOtp();
+        const otpValue = finalOtpInput.value;
+        if (otpValue.length === 4) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="uil uil-spinner-alt animate-spin text-xl"></i> Vérification...';
+        } else {
+            e.preventDefault();
+            alert('Veuillez entrer un code OTP valide de 4 chiffres.');
+        }
+    });
+
+    // Auto focus first box on load
+    window.addEventListener('load', () => {
+        otpBoxes[0].focus();
+    });
+</script>
+{% endblock %}
